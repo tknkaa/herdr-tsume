@@ -159,7 +159,7 @@ func (m Model) hand(c catalog) string {
 	for i, k := range kinds {
 		label := fmt.Sprintf("%d %s", i+1, k.Kanji())
 		if n := m.pos.Hand[shogi.Black][k]; n > 1 {
-			label += fmt.Sprintf("×%d", n)
+			label += fmt.Sprint(n)
 		}
 		if m.selection == (handSelected{k}) {
 			label = pickedStyle.Render(label)
