@@ -18,7 +18,7 @@ func squareUSI(sq int) string {
 
 func (m Move) USI() string {
 	if m.IsDrop() {
-		return kindLetter(m.Drop) + "*" + squareUSI(m.To)
+		return m.Drop.Letter() + "*" + squareUSI(m.To)
 	}
 	s := squareUSI(m.From) + squareUSI(m.To)
 	if m.Promote {

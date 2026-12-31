@@ -61,7 +61,7 @@ func onBoard(x, y int) bool { return x >= 0 && x < 9 && y >= 0 && y < 9 }
 
 var sfenKinds = map[rune]Kind{'P': Pawn, 'L': Lance, 'N': Knight, 'S': Silver, 'G': Gold, 'B': Bishop, 'R': Rook, 'K': King}
 
-func kindLetter(k Kind) string { return string("_PLNSGBRK"[k]) }
+func (k Kind) Letter() string { return string("_PLNSGBRK"[k]) }
 
 func ParseSFEN(s string) (Position, error) {
 	var pos Position
@@ -153,7 +153,7 @@ func (pos *Position) SFEN() string {
 			if p.Promoted {
 				b.WriteByte('+')
 			}
-			l := kindLetter(p.Kind)
+			l := p.Kind.Letter()
 			if p.Color == White {
 				l = strings.ToLower(l)
 			}
@@ -178,7 +178,7 @@ func (pos *Position) SFEN() string {
 			if n > 1 {
 				hand += strconv.Itoa(n)
 			}
-			l := kindLetter(k)
+			l := k.Letter()
 			if c == White {
 				l = strings.ToLower(l)
 			}
