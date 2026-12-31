@@ -10,12 +10,15 @@ type key struct {
 }
 
 type solver struct {
-	mateMemo   map[key]bool
-	escapeMemo map[key]bool
+	// Tsume convention treats a check that only a dropped interposition can answer as mate,
+	// because such a drop is usually captured right away (muda-ai).
+	dropOnlyIsMate bool
+	mateMemo       map[key]bool
+	escapeMemo     map[key]bool
 }
 
-func newSolver() *solver {
-	return &solver{mateMemo: map[key]bool{}, escapeMemo: map[key]bool{}}
+func newSolver(dropOnlyIsMate bool) *solver {
+	return &solver{dropOnlyIsMate: dropOnlyIsMate, mateMemo: map[key]bool{}, escapeMemo: map[key]bool{}}
 }
 
 func (s *solver) mates(pos *shogi.Position, plies int) bool {
@@ -50,7 +53,7 @@ func (s *solver) escapes(pos *shogi.Position, plies int) bool {
 
 func (s *solver) escapesUncached(pos *shogi.Position, plies int) bool {
 	moves := pos.LegalMoves()
-	if len(moves) == 0 {
+	if len(moves) == 0 || (s.dropOnlyIsMate && allDrops(moves)) {
 		return false
 	}
 	if plies == 0 {
@@ -65,6 +68,15 @@ func (s *solver) escapesUncached(pos *shogi.Position, plies int) bool {
 	return false
 }
 
+func allDrops(moves []shogi.Move) bool {
+	for _, m := range moves {
+		if !m.IsDrop() {
+			return false
+		}
+	}
+	return true
+}
+
 func (s *solver) mateLength(pos *shogi.Position, maxPlies int) int {
 	for n := 1; n <= maxPlies; n += 2 {
 		if s.mates(pos, n) {
@@ -76,7 +88,7 @@ func (s *solver) mateLength(pos *shogi.Position, maxPlies int) int {
 
 // MateLength returns the shortest mate length up to maxPlies, or 0 when there is none.
 func MateLength(pos *shogi.Position, maxPlies int) int {
-	return newSolver().mateLength(pos, maxPlies)
+	return newSolver(false).mateLength(pos, maxPlies)
 }
 
 func (s *solver) matingMoves(pos *shogi.Position, plies int) []shogi.Move {
@@ -91,9 +103,27 @@ func (s *solver) matingMoves(pos *shogi.Position, plies int) []shogi.Move {
 }
 
 // UniqueSolution returns the main line of a mate in exactly plies moves when every attacker move
-// along it is forced, the defender never drops a piece, and Black ends with an empty hand.
+// along it is forced, the defender never drops a piece, and Black ends with an empty hand. The line
+// must hold both under strict rules and when drop-only defenses count as mate, so a problem never
+// has a shorter or different solution under the tsume convention.
 func UniqueSolution(pos shogi.Position, plies int) ([]shogi.Move, bool) {
-	s := newSolver()
+	strict, ok := newSolver(false).uniqueLine(pos, plies)
+	if !ok {
+		return nil, false
+	}
+	conventional, ok := newSolver(true).uniqueLine(pos, plies)
+	if !ok || len(conventional) != len(strict) {
+		return nil, false
+	}
+	for i := range strict {
+		if strict[i] != conventional[i] {
+			return nil, false
+		}
+	}
+	return strict, true
+}
+
+func (s *solver) uniqueLine(pos shogi.Position, plies int) ([]shogi.Move, bool) {
 	if s.mateLength(&pos, plies) != plies {
 		return nil, false
 	}

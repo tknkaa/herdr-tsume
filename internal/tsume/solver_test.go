@@ -58,6 +58,7 @@ func TestUniqueSolutionRejects(t *testing.T) {
 		{"pieces left in hand", "4k4/9/4P4/9/9/9/9/9/9 b GP 1", 1},
 		{"shorter mate exists", "4k4/9/4P4/9/9/9/9/9/9 b G 1", 3},
 		{"no mate", "4k4/9/9/9/9/9/9/9/9 b G 1", 3},
+		{"mate in 1 when useless interpositions do not count", "1g7/k8/9/9/1R7/9/9/9/9 b RG 1", 5},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
