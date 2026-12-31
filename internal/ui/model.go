@@ -270,3 +270,5 @@ func (m Model) destinations() [81]bool {
 	}
 	return targets
 }
+
+func (m Model) Lang() Lang { return m.lang }

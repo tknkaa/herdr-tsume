@@ -180,3 +180,10 @@ func couldPromote(pos *shogi.Position, mv shogi.Move) bool {
 	}
 	return false
 }
+
+func (l Lang) Code() string {
+	if l == Japanese {
+		return "ja"
+	}
+	return "en"
+}

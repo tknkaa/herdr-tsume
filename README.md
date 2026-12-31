@@ -32,7 +32,7 @@ Turn it off and on with `herdr plugin disable tknkaa.tsume` and `herdr plugin en
 go run ./cmd/herdr-tsume
 ```
 
-Move the cursor with the arrow keys or hjkl, press Enter to pick a piece and again to move it, and press 1-7 to pick a piece in hand. A solved problem is followed by the next one.
+Move the cursor with the arrow keys or hjkl, press Enter to pick a piece and again to move it, and press 1-7 to pick a piece in hand. A solved problem is followed by the next one. Press m to change the mate length and L to switch between Japanese and English; herdr remembers the language. `--lang ja|en` overrides it.
 
 ## Try the generator
 
