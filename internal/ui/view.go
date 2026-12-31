@@ -50,6 +50,7 @@ var (
 	pickedStyle   = lipgloss.NewStyle().Background(lipgloss.Color("3")).Foreground(lipgloss.Color("0"))
 	cursorStyle   = lipgloss.NewStyle().Reverse(true).Faint(false)
 	lastMoveStyle = lipgloss.NewStyle().Underline(true).Bold(true)
+	targetStyle   = lipgloss.NewStyle().Background(lipgloss.Color("4")).Faint(false)
 	whiteStyle    = lipgloss.NewStyle().Foreground(lipgloss.Color("1"))
 	emptyStyle    = lipgloss.NewStyle().Faint(true)
 )
@@ -103,6 +104,7 @@ func (m Model) game(c catalog) string {
 
 func (m Model) board(c catalog) string {
 	const pad = "   "
+	targets := m.destinations()
 	var b strings.Builder
 	b.WriteString(pad + " ")
 	for _, f := range c.files {
@@ -113,7 +115,8 @@ func (m Model) board(c catalog) string {
 	for y := 0; y < 9; y++ {
 		b.WriteString(pad + gridStyle.Render("│"))
 		for x := 0; x < 9; x++ {
-			b.WriteString(m.cell(shogi.Square(x, y)))
+			sq := shogi.Square(x, y)
+			b.WriteString(m.cell(sq, targets[sq]))
 		}
 		b.WriteString(gridStyle.Render("│") + " " + lipgloss.PlaceHorizontal(2, lipgloss.Left, c.ranks[y]) + "\n")
 	}
@@ -121,7 +124,7 @@ func (m Model) board(c catalog) string {
 	return b.String()
 }
 
-func (m Model) cell(sq int) string {
+func (m Model) cell(sq int, target bool) string {
 	p := m.pos.Board[sq]
 	text := " ・"
 	style := emptyStyle
@@ -139,6 +142,8 @@ func (m Model) cell(sq int) string {
 		style = cursorStyle.Inherit(style)
 	case m.selection == (pieceSelected{sq}):
 		style = pickedStyle.Inherit(style)
+	case target:
+		style = targetStyle.Inherit(style)
 	case sq == m.lastTo:
 		style = lastMoveStyle.Inherit(style)
 	}

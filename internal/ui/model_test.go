@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -244,4 +246,45 @@ func TestBoardRowsLineUp(t *testing.T) {
 			}
 		}
 	}
+}
+
+func marked(m Model) []string {
+	var squares []string
+	for sq, ok := range m.destinations() {
+		if ok {
+			x, y := shogi.XY(sq)
+			squares = append(squares, fmt.Sprintf("%d%c", 9-x, 'a'+y))
+		}
+	}
+	return squares
+}
+
+func TestSelectedPieceMarksItsLegalDestinations(t *testing.T) {
+	m := start(t, problem(t, "1k7/s8/9/2R6/9/9/9/9/9 b R 1", "R*7a", "8a8b", "7d7c+"))
+	if got := marked(m); len(got) != 0 {
+		t.Errorf("nothing selected, but marked %v", got)
+	}
+	m = press(t, at(m, "7d"), "enter")
+	want := []string{"7a", "7b", "7c", "9d", "8d", "6d", "5d", "4d", "3d", "2d", "1d", "7e", "7f", "7g", "7h", "7i"}
+	if got := marked(m); !sameSet(got, want) {
+		t.Errorf("rook on 7d: got %v, want %v", got, want)
+	}
+	if got := marked(press(t, m, "esc")); len(got) != 0 {
+		t.Errorf("esc must clear the marks, got %v", got)
+	}
+}
+
+func TestSelectedHandPieceMarksEmptySquares(t *testing.T) {
+	m := press(t, start(t, problem(t, headGold, "G*5b")), "1")
+	got := marked(m)
+	if len(got) != 79 || slices.Contains(got, "5a") || slices.Contains(got, "5c") {
+		t.Errorf("gold drop must mark the 79 empty squares, got %d: %v", len(got), got)
+	}
+}
+
+func sameSet(a, b []string) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
 }

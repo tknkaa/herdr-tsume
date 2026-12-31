@@ -24,7 +24,6 @@ func ParseLang(s string) (Lang, error) {
 	return 0, fmt.Errorf("unknown language %q, want ja or en", s)
 }
 
-// LangFromEnv follows the POSIX precedence: the first set of LC_ALL, LC_MESSAGES and LANG decides.
 func LangFromEnv(getenv func(string) string) Lang {
 	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
 		if v := getenv(key); v != "" {

@@ -262,3 +262,11 @@ func (m Model) selectedMoves() []shogi.Move {
 	}
 	return moves
 }
+
+func (m Model) destinations() [81]bool {
+	var targets [81]bool
+	for _, mv := range m.selectedMoves() {
+		targets[mv.To] = true
+	}
+	return targets
+}
