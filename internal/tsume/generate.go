@@ -4,7 +4,7 @@ import (
 	"context"
 	"math/rand/v2"
 
-	"github.com/tknkaa/herdr-tsume/shogi"
+	"github.com/tknkaa/herdr-tsume/internal/shogi"
 )
 
 type Problem struct {

@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/tknkaa/herdr-tsume/tsume"
+	"github.com/tknkaa/herdr-tsume/internal/tsume"
 )
 
 type record struct {

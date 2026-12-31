@@ -3,7 +3,7 @@ package tsume
 import (
 	"testing"
 
-	"github.com/tknkaa/herdr-tsume/shogi"
+	"github.com/tknkaa/herdr-tsume/internal/shogi"
 )
 
 func mustParse(t *testing.T, sfen string) shogi.Position {

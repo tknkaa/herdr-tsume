@@ -29,7 +29,7 @@ Turn it off and on with `herdr plugin disable tknkaa.tsume` and `herdr plugin en
 ## Play without herdr
 
 ```sh
-go run .
+go run ./cmd/herdr-tsume
 ```
 
 Move the cursor with the arrow keys or hjkl, press Enter to pick a piece and again to move it, and press 1-7 to pick a piece in hand. A solved problem is followed by the next one.

@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/tknkaa/herdr-tsume/problems"
-	"github.com/tknkaa/herdr-tsume/tsume"
-	"github.com/tknkaa/herdr-tsume/ui"
+	"github.com/tknkaa/herdr-tsume/internal/problems"
+	"github.com/tknkaa/herdr-tsume/internal/tsume"
+	"github.com/tknkaa/herdr-tsume/internal/ui"
 )
 
 func main() {

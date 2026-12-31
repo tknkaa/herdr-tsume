@@ -6,7 +6,7 @@ description = "Solve short tsume shogi problems while your agents work"
 platforms = ["linux", "macos"]
 
 [[build]]
-command = ["go", "build", "-o", "bin/herdr-tsume", "."]
+command = ["go", "build", "-o", "bin/herdr-tsume", "./cmd/herdr-tsume"]
 
 [[panes]]
 id = "play"

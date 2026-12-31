@@ -39,8 +39,8 @@ jobs:
         with:
           path: shards
       - run: |
-          mkdir -p problems
-          file=problems/mate${{ inputs.moves }}.jsonl
+          mkdir -p internal/problems
+          file=internal/problems/mate${{ inputs.moves }}.jsonl
           touch "$file"
           cat shards/*/shard.jsonl "$file" | sort -u -t'"' -k4,4 > merged.jsonl
           mv merged.jsonl "$file"
@@ -48,6 +48,6 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add problems
+          git add internal/problems
           git commit -m "Generate mate in ${{ inputs.moves }} problems" || exit 0
           git push

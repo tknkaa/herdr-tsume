@@ -7,8 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/tknkaa/herdr-tsume/shogi"
-	"github.com/tknkaa/herdr-tsume/tsume"
+	"github.com/tknkaa/herdr-tsume/internal/shogi"
+	"github.com/tknkaa/herdr-tsume/internal/tsume"
 )
 
 //go:embed *.jsonl

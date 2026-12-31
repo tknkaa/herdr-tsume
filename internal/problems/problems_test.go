@@ -3,7 +3,7 @@ package problems
 import (
 	"testing"
 
-	"github.com/tknkaa/herdr-tsume/tsume"
+	"github.com/tknkaa/herdr-tsume/internal/tsume"
 )
 
 func TestBundledProblemsAreUnique(t *testing.T) {

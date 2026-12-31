@@ -1,6 +1,6 @@
 package tsume
 
-import "github.com/tknkaa/herdr-tsume/shogi"
+import "github.com/tknkaa/herdr-tsume/internal/shogi"
 
 // Black is always the attacker and must check on every move.
 
