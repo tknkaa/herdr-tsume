@@ -123,10 +123,33 @@ func (pos *Position) attacks(from, to int) bool {
 	return false
 }
 
+var knightOffsets = []dir{{-1, -2}, {1, -2}, {-1, 2}, {1, 2}}
+
+// Attacked only looks at the neighbours, knight squares, and the first piece on each ray, since
+// no other square can hold an attacker.
 func (pos *Position) Attacked(sq int, by Color) bool {
-	for from, p := range pos.Board {
-		if !p.Empty() && p.Color == by && pos.attacks(from, sq) {
+	x0, y0 := XY(sq)
+	candidate := func(x, y int) bool {
+		from := Square(x, y)
+		p := pos.Board[from]
+		return p.Color == by && pos.attacks(from, sq)
+	}
+	for _, d := range knightOffsets {
+		x, y := x0+d.dx, y0+d.dy
+		if onBoard(x, y) && !pos.Board[Square(x, y)].Empty() && candidate(x, y) {
 			return true
+		}
+	}
+	for _, d := range kingDirs {
+		x, y := x0+d.dx, y0+d.dy
+		for onBoard(x, y) {
+			if !pos.Board[Square(x, y)].Empty() {
+				if candidate(x, y) {
+					return true
+				}
+				break
+			}
+			x, y = x+d.dx, y+d.dy
 		}
 	}
 	return false

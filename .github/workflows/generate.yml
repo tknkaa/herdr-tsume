@@ -1,0 +1,53 @@
+name: Generate problems
+
+on:
+  workflow_dispatch:
+    inputs:
+      moves:
+        description: Mate length in plies
+        default: "5"
+      per_job:
+        description: Problems per job
+        default: "25"
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run ./cmd/gen -json -n ${{ inputs.moves }} -count ${{ inputs.per_job }} -timeout 5m -seed ${{ github.run_id }}${{ matrix.shard }} > shard.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard.jsonl
+
+  commit:
+    needs: generate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: shards
+      - run: |
+          mkdir -p problems
+          file=problems/mate${{ inputs.moves }}.jsonl
+          touch "$file"
+          cat shards/*/shard.jsonl "$file" | sort -u -t'"' -k4,4 > merged.jsonl
+          mv merged.jsonl "$file"
+          wc -l "$file"
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add problems
+          git commit -m "Generate mate in ${{ inputs.moves }} problems" || exit 0
+          git push
