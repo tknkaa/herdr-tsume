@@ -101,12 +101,12 @@ func TestPromotionPrompt(t *testing.T) {
 	m = press(t, at(press(t, m, "1"), "7a"), "enter")
 	m = press(t, at(m, "7d"), "enter")
 	m = press(t, at(m, "7c"), "enter")
-	if m.promotion == nil {
+	if _, ok := m.selection.(promotionChoice); !ok {
 		t.Fatal("no promotion prompt")
 	}
 
 	declined := press(t, m, "n")
-	if declined.loading || declined.promotion != nil || !strings.Contains(declined.message, "王手ではありません") {
+	if declined.loading || declined.selection != nil || !strings.Contains(declined.message, "王手ではありません") {
 		t.Errorf("n must decline promotion, not load the next problem: loading=%v message=%q", declined.loading, declined.message)
 	}
 
@@ -119,8 +119,8 @@ func TestPromotionPrompt(t *testing.T) {
 func TestEscapeCancelsSelection(t *testing.T) {
 	m := start(t, problem(t, headGold, "G*5b"))
 	m = press(t, m, "1", "esc")
-	if m.drop != shogi.None || m.from != -1 {
-		t.Errorf("drop=%d from=%d", m.drop, m.from)
+	if m.selection != nil {
+		t.Errorf("selection=%v", m.selection)
 	}
 }
 

@@ -32,12 +32,26 @@ type Model struct {
 	showMoves bool
 
 	cx, cy    int
-	from      int
-	drop      shogi.Kind
-	promotion []shogi.Move
+	selection selection
 	lastTo    int
 	message   string
 }
+
+type selection interface{ isSelection() }
+
+type pieceSelected struct{ from int }
+
+type handSelected struct{ kind shogi.Kind }
+
+type promotionChoice struct{ promote, decline shogi.Move }
+
+func (pieceSelected) isSelection()   {}
+func (handSelected) isSelection()    {}
+func (promotionChoice) isSelection() {}
+
+func (s pieceSelected) allows(mv shogi.Move) bool { return !mv.IsDrop() && mv.From == s.from }
+
+func (s handSelected) allows(mv shogi.Move) bool { return mv.Drop == s.kind }
 
 type problemMsg struct {
 	problem tsume.Problem
@@ -45,7 +59,7 @@ type problemMsg struct {
 }
 
 func New(source Source) Model {
-	return Model{source: source, rng: rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)), from: -1, lastTo: -1, cx: 4, cy: 1}
+	return Model{source: source, rng: rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)), lastTo: -1, cx: 4, cy: 1}
 }
 
 func (m Model) plies() int { return lengths[m.lengthIdx] }
@@ -72,7 +86,7 @@ func (m *Model) reset() {
 	m.step = 0
 	m.solved = false
 	m.showMoves = false
-	m.from, m.drop, m.promotion = -1, shogi.None, nil
+	m.selection = nil
 	m.lastTo = -1
 	m.message = ""
 }
@@ -102,12 +116,12 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	if k == "q" || k == "ctrl+c" {
 		return m, tea.Quit
 	}
-	if m.promotion != nil {
+	if choice, ok := m.selection.(promotionChoice); ok {
 		switch k {
 		case "y":
-			return m.try(m.promotion[0])
+			return m.try(choice.promote)
 		case "n", "esc":
-			return m.try(m.promotion[1])
+			return m.try(choice.decline)
 		}
 		return m, nil
 	}
@@ -131,7 +145,7 @@ func (m Model) key(k string) (tea.Model, tea.Cmd) {
 	case "down", "j":
 		m.cy = min(m.cy+1, 8)
 	case "esc":
-		m.from, m.drop = -1, shogi.None
+		m.selection = nil
 	case "r":
 		m.reset()
 	case "a":
@@ -161,7 +175,7 @@ func (m *Model) selectHand(i int) {
 		return
 	}
 	if kinds := m.heldKinds(); i < len(kinds) {
-		m.drop, m.from = kinds[i], -1
+		m.selection = handSelected{kinds[i]}
 	}
 }
 
@@ -170,42 +184,38 @@ func (m Model) selectSquare() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	sq := shogi.Square(m.cx, m.cy)
-	p := m.pos.Board[sq]
-	if !p.Empty() && p.Color == shogi.Black {
-		m.from, m.drop = sq, shogi.None
+	if p := m.pos.Board[sq]; !p.Empty() && p.Color == shogi.Black {
+		m.selection = pieceSelected{sq}
+		return m, nil
+	}
+	sel, ok := m.selection.(interface{ allows(shogi.Move) bool })
+	if !ok {
 		return m, nil
 	}
 	var candidates []shogi.Move
 	for _, mv := range m.pos.LegalMoves() {
-		if mv.To != sq {
-			continue
-		}
-		if (m.drop != shogi.None && mv.Drop == m.drop) || (m.from >= 0 && mv.From == m.from && !mv.IsDrop()) {
+		if mv.To == sq && sel.allows(mv) {
 			candidates = append(candidates, mv)
 		}
 	}
 	switch len(candidates) {
 	case 0:
-		if m.from >= 0 || m.drop != shogi.None {
-			m.message = "そこには指せません。"
-		}
+		m.message = "そこには指せません。"
 		return m, nil
 	case 1:
 		return m.try(candidates[0])
 	default:
 		if candidates[0].Promote {
-			m.promotion = candidates
-		} else {
-			m.promotion = []shogi.Move{candidates[1], candidates[0]}
+			candidates[0], candidates[1] = candidates[1], candidates[0]
 		}
+		m.selection = promotionChoice{promote: candidates[1], decline: candidates[0]}
 		m.message = "成りますか？ (y/n)"
 		return m, nil
 	}
 }
 
 func (m Model) try(mv shogi.Move) (tea.Model, tea.Cmd) {
-	m.promotion = nil
-	m.from, m.drop = -1, shogi.None
+	m.selection = nil
 	next := m.pos.Apply(mv)
 	if !next.InCheck(shogi.White) {
 		m.message = "王手ではありません。詰将棋では毎手王手をかけます。"
@@ -264,7 +274,7 @@ func (m Model) View() tea.View {
 			switch {
 			case x == m.cx && y == m.cy:
 				cell = cursorStyle.Render(cell)
-			case sq == m.from:
+			case m.selection == (pieceSelected{sq}):
 				cell = selectedStyle.Render(cell)
 			case sq == m.lastTo:
 				cell = lastMoveStyle.Render(cell)
@@ -283,7 +293,7 @@ func (m Model) View() tea.View {
 		if n := m.pos.Hand[shogi.Black][k]; n > 1 {
 			label += fmt.Sprint(n)
 		}
-		if k == m.drop {
+		if m.selection == (handSelected{k}) {
 			label = selectedStyle.Render(label)
 		}
 		b.WriteString(label + " ")
