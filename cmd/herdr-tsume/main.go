@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"math/rand/v2"
 	"os"
@@ -13,6 +14,16 @@ import (
 )
 
 func main() {
+	langFlag := flag.String("lang", "", "display language: ja or en (default from LANG)")
+	flag.Parse()
+	lang := ui.LangFromEnv(os.Getenv)
+	if *langFlag != "" {
+		var err error
+		if lang, err = ui.ParseLang(*langFlag); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(2)
+		}
+	}
 	sets, err := problems.Load()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -25,7 +36,7 @@ func main() {
 		}
 		return set[rand.IntN(len(set))], true
 	}
-	if _, err := tea.NewProgram(ui.New(bundled)).Run(); err != nil {
+	if _, err := tea.NewProgram(ui.New(bundled, lang)).Run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

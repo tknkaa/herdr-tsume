@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/tknkaa/herdr-tsume/internal/shogi"
 	"github.com/tknkaa/herdr-tsume/internal/tsume"
 )
@@ -28,7 +30,7 @@ func problem(t *testing.T, sfen string, solution ...string) tsume.Problem {
 
 func start(t *testing.T, p tsume.Problem) Model {
 	t.Helper()
-	m := New(func(int) (tsume.Problem, bool) { return p, true })
+	m := New(func(int) (tsume.Problem, bool) { return p, true }, Japanese)
 	updated, _ := m.Update(problemMsg{p, true})
 	return updated.(Model)
 }
@@ -61,8 +63,8 @@ func TestSolvingLoadsTheNextProblem(t *testing.T) {
 	}
 	updated, _ = m.Update(cmd())
 	m = updated.(Model)
-	if m.loading || m.solved || m.step != 0 || !strings.Contains(m.message, "正解") {
-		t.Errorf("next problem not shown: loading=%v solved=%v step=%d message=%q", m.loading, m.solved, m.step, m.message)
+	if m.loading || m.solved || m.step != 0 || m.status != statusSolvedNext {
+		t.Errorf("next problem not shown: loading=%v solved=%v step=%d status=%d", m.loading, m.solved, m.step, m.status)
 	}
 }
 
@@ -70,8 +72,8 @@ func TestWrongCheckIsRejected(t *testing.T) {
 	m := start(t, problem(t, headGold, "G*5b"))
 	m = at(press(t, m, "1"), "4b")
 	m = press(t, m, "enter")
-	if m.step != 0 || !strings.Contains(m.message, "不正解") {
-		t.Errorf("step=%d message=%q", m.step, m.message)
+	if m.step != 0 || m.status != statusWrong {
+		t.Errorf("step=%d status=%d", m.step, m.status)
 	}
 	if m.pos != m.problem.Position {
 		t.Error("a wrong move must not change the board")
@@ -82,8 +84,8 @@ func TestNonCheckIsRejected(t *testing.T) {
 	m := start(t, problem(t, headGold, "G*5b"))
 	m = at(press(t, m, "1"), "1i")
 	m = press(t, m, "enter")
-	if m.step != 0 || !strings.Contains(m.message, "王手ではありません") {
-		t.Errorf("step=%d message=%q", m.step, m.message)
+	if m.step != 0 || m.status != statusNotCheck {
+		t.Errorf("step=%d status=%d", m.step, m.status)
 	}
 }
 
@@ -106,8 +108,8 @@ func TestPromotionPrompt(t *testing.T) {
 	}
 
 	declined := press(t, m, "n")
-	if declined.loading || declined.selection != nil || !strings.Contains(declined.message, "王手ではありません") {
-		t.Errorf("n must decline promotion, not load the next problem: loading=%v message=%q", declined.loading, declined.message)
+	if declined.loading || declined.selection != nil || declined.status != statusNotCheck {
+		t.Errorf("n must decline promotion, not load the next problem: loading=%v status=%d", declined.loading, declined.status)
 	}
 
 	updated, _ := m.key("y")
@@ -136,7 +138,87 @@ func TestResetRestoresTheStart(t *testing.T) {
 func TestAnswerNotation(t *testing.T) {
 	m := start(t, problem(t, "1k7/s8/9/2R6/9/9/9/9/9 b R 1", "R*7a", "8a8b", "7d7c+"))
 	if got, want := m.answer(), "▲７一飛打 △８二玉 ▲７三飛成"; got != want {
-		t.Errorf("got %q, want %q", got, want)
+		t.Errorf("Japanese: got %q, want %q", got, want)
+	}
+	m = press(t, m, "L")
+	if got, want := m.answer(), "1.R*7a 2.K8a-8b 3.R7d-7c+"; got != want {
+		t.Errorf("English: got %q, want %q", got, want)
+	}
+}
+
+func TestEnglishMarksCapturesAndDeclinedPromotion(t *testing.T) {
+	for _, tc := range []struct{ usi, want string }{
+		{"5e5c+", "R5ex5c+"},
+		{"5e5c", "R5ex5c="},
+		{"5e5d", "R5e-5d"},
+		{"G*5b", "G*5b"},
+	} {
+		m := start(t, problem(t, "4k4/9/4p4/9/4R4/9/9/9/9 b G 1", tc.usi))
+		m.lang = English
+		if got := m.answer(); got != "1."+tc.want {
+			t.Errorf("%s: got %q, want %q", tc.usi, got, "1."+tc.want)
+		}
+	}
+}
+
+func TestLanguageFromEnvironment(t *testing.T) {
+	for _, tc := range []struct {
+		env  map[string]string
+		want Lang
+	}{
+		{map[string]string{}, English},
+		{map[string]string{"LANG": "ja_JP.UTF-8"}, Japanese},
+		{map[string]string{"LANG": "en_US.UTF-8"}, English},
+		{map[string]string{"LC_MESSAGES": "ja_JP.UTF-8", "LANG": "en_US.UTF-8"}, Japanese},
+		{map[string]string{"LC_ALL": "C", "LANG": "ja_JP.UTF-8"}, English},
+	} {
+		if got := LangFromEnv(func(k string) string { return tc.env[k] }); got != tc.want {
+			t.Errorf("%v: got %d, want %d", tc.env, got, tc.want)
+		}
+	}
+}
+
+func TestParseLang(t *testing.T) {
+	if l, err := ParseLang("ja"); err != nil || l != Japanese {
+		t.Errorf("ja: %d %v", l, err)
+	}
+	if l, err := ParseLang("en"); err != nil || l != English {
+		t.Errorf("en: %d %v", l, err)
+	}
+	if _, err := ParseLang("fr"); err == nil {
+		t.Error("fr must be rejected")
+	}
+}
+
+func TestToggleLanguage(t *testing.T) {
+	m := start(t, problem(t, headGold, "G*5b"))
+	if !strings.Contains(m.View().Content, "1手詰") {
+		t.Fatal("Japanese view expected")
+	}
+	m = press(t, m, "L")
+	if view := m.View().Content; !strings.Contains(view, "Mate in 1") || strings.Contains(view, "1手詰") {
+		t.Errorf("L must switch to English:\n%s", view)
+	}
+	if press(t, m, "L").lang != Japanese {
+		t.Error("L must switch back to Japanese")
+	}
+}
+
+func TestViewFitsThePopup(t *testing.T) {
+	m := start(t, problem(t, "1k7/s8/9/2R6/9/9/9/9/9 b R 1", "R*7a", "8a8b", "7d7c+"))
+	m = press(t, m, "a", "1")
+	for _, lang := range []Lang{Japanese, English} {
+		m.lang = lang
+		for s := range statusCount {
+			m.status = s
+			for _, loading := range []bool{false, true} {
+				m.loading = loading
+				view := m.View().Content
+				if w, h := lipgloss.Width(view), lipgloss.Height(view); w > frameWidth || h > frameHeight {
+					t.Errorf("lang=%d status=%d loading=%v: %dx%d exceeds %dx%d\n%s", lang, s, loading, w, h, frameWidth, frameHeight, view)
+				}
+			}
+		}
 	}
 }
 
@@ -149,5 +231,17 @@ func TestCursorStaysOnBoard(t *testing.T) {
 	m = press(t, m, strings.Split(strings.Repeat("l", 12)+strings.Repeat("j", 12), "")...)
 	if m.cx != 8 || m.cy != 8 {
 		t.Errorf("cursor at %d,%d", m.cx, m.cy)
+	}
+}
+
+func TestBoardRowsLineUp(t *testing.T) {
+	m := start(t, problem(t, "1k7/s8/9/2R6/9/9/9/9/9 b R 1", "R*7a", "8a8b", "7d7c+"))
+	for _, lang := range []Lang{Japanese, English} {
+		rows := strings.Split(m.board(catalogs[lang]), "\n")
+		for i, row := range rows {
+			if lipgloss.Width(row) != lipgloss.Width(rows[0]) {
+				t.Errorf("lang=%d row %d is %d wide, row 0 is %d", lang, i, lipgloss.Width(row), lipgloss.Width(rows[0]))
+			}
+		}
 	}
 }
