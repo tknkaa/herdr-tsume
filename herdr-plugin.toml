@@ -1,0 +1,23 @@
+id = "tknkaa.tsume"
+name = "Tsume Shogi"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+description = "Solve short tsume shogi problems while your agents work"
+platforms = ["linux", "macos"]
+
+[[build]]
+command = ["go", "build", "-o", "bin/herdr-tsume", "."]
+
+[[panes]]
+id = "play"
+title = "Tsume Shogi"
+placement = "popup"
+width = 64
+height = 26
+command = ["./bin/herdr-tsume"]
+
+[[actions]]
+id = "play"
+title = "Play tsume shogi"
+contexts = ["global"]
+command = ["sh", "-c", "exec \"$HERDR_BIN_PATH\" plugin pane open --plugin \"$HERDR_PLUGIN_ID\" --entrypoint play"]

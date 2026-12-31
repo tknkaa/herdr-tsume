@@ -4,9 +4,29 @@ Solve short tsume shogi (mate) problems in your terminal while your coding agent
 
 Problems are generated on the fly: a solver picks random positions that mate in exactly N moves with a single solution.
 
-Work in progress. The herdr plugin manifest is not there yet.
+Work in progress.
 
-## Play
+## Install as a herdr plugin
+
+Go is needed to build it.
+
+```sh
+herdr plugin install tknkaa/herdr-tsume
+```
+
+Open it from a key binding in herdr's `config.toml`:
+
+```toml
+[[keys.command]]
+key = "prefix+t"
+type = "plugin_action"
+command = "tknkaa.tsume.play"
+description = "tsume shogi"
+```
+
+Turn it off and on with `herdr plugin disable tknkaa.tsume` and `herdr plugin enable tknkaa.tsume`.
+
+## Play without herdr
 
 ```sh
 go run .
