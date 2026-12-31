@@ -315,3 +315,30 @@ func (pos *Position) Checks() []Move {
 	}
 	return checks
 }
+
+func parseSquare(s string) (int, error) {
+	if len(s) != 2 || s[0] < '1' || s[0] > '9' || s[1] < 'a' || s[1] > 'i' {
+		return 0, fmt.Errorf("bad square %q", s)
+	}
+	return Square(9-int(s[0]-'0'), int(s[1]-'a')), nil
+}
+
+func ParseUSI(s string) (Move, error) {
+	if len(s) == 4 && s[1] == '*' {
+		k, ok := sfenKinds[rune(s[0])]
+		if !ok || k == King {
+			return Move{}, fmt.Errorf("bad drop %q", s)
+		}
+		to, err := parseSquare(s[2:])
+		return Move{From: -1, To: to, Drop: k}, err
+	}
+	if len(s) != 4 && !(len(s) == 5 && s[4] == '+') {
+		return Move{}, fmt.Errorf("bad move %q", s)
+	}
+	from, err := parseSquare(s[:2])
+	if err != nil {
+		return Move{}, err
+	}
+	to, err := parseSquare(s[2:4])
+	return Move{From: from, To: to, Promote: len(s) == 5}, err
+}

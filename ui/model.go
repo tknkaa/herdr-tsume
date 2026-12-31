@@ -44,10 +44,6 @@ type problemMsg struct {
 	ok      bool
 }
 
-type defenderMsg struct{}
-
-type nextMsg struct{}
-
 func New(source Source) Model {
 	return Model{source: source, rng: rand.New(rand.NewPCG(uint64(time.Now().UnixNano()), 0)), from: -1, lastTo: -1, cx: 4, cy: 1}
 }
@@ -90,19 +86,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		m.problem = msg.problem
+		solved := m.solved
 		m.reset()
-		return m, nil
-	case nextMsg:
-		if m.solved && !m.loading {
-			return m, m.load()
+		if solved {
+			m.message = "正解！ 次の問題です。"
 		}
-		return m, nil
-	case defenderMsg:
-		reply := m.problem.Solution[m.step]
-		m.pos = m.pos.Apply(reply)
-		m.lastTo = reply.To
-		m.step++
-		m.message = ""
 		return m, nil
 	case tea.KeyPressMsg:
 		return m.key(msg.String())
@@ -232,11 +220,16 @@ func (m Model) try(mv shogi.Move) (tea.Model, tea.Cmd) {
 	m.step++
 	if m.step == len(m.problem.Solution) {
 		m.solved = true
-		m.message = "正解！ 次の問題に進みます…"
-		return m, tea.Tick(1500*time.Millisecond, func(time.Time) tea.Msg { return nextMsg{} })
+		cmd := m.load()
+		m.message = "正解！"
+		return m, cmd
 	}
-	m.message = "正解。玉方の応手を待っています…"
-	return m, tea.Tick(400*time.Millisecond, func(time.Time) tea.Msg { return defenderMsg{} })
+	reply := m.problem.Solution[m.step]
+	m.pos = m.pos.Apply(reply)
+	m.lastTo = reply.To
+	m.step++
+	m.message = "正解。"
+	return m, nil
 }
 
 var (
